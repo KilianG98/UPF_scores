@@ -125,9 +125,9 @@ get_lvl_ids <- function(vars, max_l,min_l, df){
 			new_vars <- c(new_vars, new_var_name)
 		}
 		# #3.7.26 adapted to also included non-consumers (hardcoded, shame on you)
-		# new_var_name <- paste0(var, "nC")
-		# df[[new_var_name]] <- df[[var]] == "nC"
-		# new_vars <- c(new_vars, new_var_name)
+		new_var_name <- paste0(var, "nC")
+		df[[new_var_name]] <- df[[var]] == "nC"
+		new_vars <- c(new_vars, new_var_name)
 	}
 	
 	return(list(
@@ -256,7 +256,7 @@ calculate_weighted_score <- function(data, outcome_labels, expo_betas) {
 			data[[paste0(outcome, "_UPF_sg_weighted")]] <- data[[paste0(outcome, "_UPF_sg_weighted")]]+ as.numeric(data[[expo]]) * beta
 		}
 		#scale weighted score by dividing by sd
-		data[[paste0(outcome, "_UPF_sg_weighted_sd")]] <- data[[paste0(outcome, "_UPF_sg_weighted")]]/sd(data[[paste0(outcome, "_UPF_sg_weighted")]], na.rm = TRUE)
+		#data[[paste0(outcome, "_UPF_sg_weighted_sd")]] <- data[[paste0(outcome, "_UPF_sg_weighted")]]/sd(data[[paste0(outcome, "_UPF_sg_weighted")]], na.rm = TRUE)
 	}
 	return(data)
 }
@@ -331,7 +331,7 @@ fit_models <- function(outcometimes, outcome_status, scores, covariates, strat, 
 			scores[i], " + ",
 			covariates_formula, " + strata(", strat_formula, ")"
 		)
-		print(formula_str)
+		#print(formula_str)
 		
 		
 		model_name <- paste0(outcome_labels[i])

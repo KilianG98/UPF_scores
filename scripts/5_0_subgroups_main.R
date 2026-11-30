@@ -51,7 +51,7 @@ df <- make_resid_vars(upf_sg_5, upf_sg_5_rs, df)
 df <- df %>%
 	mutate(across(
 		all_of(upf_s_5_rs),
-		~ relevel(factor(ifelse(is.na(.), "-1", as.numeric(ntile(., 4))-1)), ref= "0"),
+		~ relevel(factor(ifelse(is.na(.), "nC", as.numeric(ntile(., 4))-1)), ref= "0"),
 		.names = "{.col}_q"
 	))
 
@@ -59,14 +59,14 @@ df <- df %>%
 df <- df %>%
 	mutate(across(
 		all_of(upf_s_5_rs),
-		~ relevel(factor(ifelse(is.na(.), "-1", as.numeric(ntile(., 2))-1)), ref= "0"),
+		~ relevel(factor(ifelse(is.na(.), "nC", as.numeric(ntile(., 2))-1)), ref= "0"),
 		.names = "{.col}_bin"
 	))
 #for pba
 df <- df %>%
 	mutate(across(
 		all_of(upf_sg_5_rs),
-		~ relevel(factor(ifelse(is.na(.), "-1", as.numeric(ntile(., 4))-1)), ref= "0"),
+		~ relevel(factor(ifelse(is.na(.), "nC", as.numeric(ntile(., 4))-1)), ref= "0"),
 		.names = "{.col}_q"
 	))
 

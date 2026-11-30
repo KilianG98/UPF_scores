@@ -35,7 +35,7 @@ upf_sg_5_q <- c("UPF_s1_rs_q", "UPF_s2_rs_q", "UPF_s3_rs_q", "UPF_s4_rs_q", "UPF
 upf_q_or_bin <- upf_sg_5_q
 #set max level accordingly
 max_l <- ifelse(all(upf_q_or_bin == upf_sg_5_q), 3, 1)
-min_l =-1
+min_l =0
 #helper_vars indicating grouping
 sweet_or_pba <- ifelse(startsWith(upf_q_or_bin[1], "UPF_s1"), "sweet", "pba")
 q_or_bin<- ifelse(all(upf_q_or_bin == upf_sg_5_q), "q", "bin")
@@ -45,6 +45,7 @@ df$UPF_sg_sum <- rowSums(
 	data.frame(lapply(df[, upf_q_or_bin], function(x) {
 		# 17.02 Convert factor → character → numeric, recoding "nC" as 0
 		x <- as.character(x)
+		x[x == "nC"] <- "0"
 		as.numeric(x)
 	}))
 )
@@ -93,12 +94,18 @@ filtered_hr_results<- lapply(hr_results, function(df) {
 #based on beta values from the earlier cox models
 df <- calculate_weighted_score(df,outcome_labels, filtered_hr_results )
 
-weighted_scores <- c()
-for(oc in outcome_labels){ weighted_scores <- cbind (weighted_scores, paste0(oc, "_UPF_sg_weighted_sd"))}
+weighted_scores_sd <- paste0(outcome_labels, "_UPF_sg_weighted_sd")
+weighted_scores <- paste0(outcome_labels, "_UPF_sg_weighted")
+
+#scale by SD
+for (j in seq_along(outcome_labels)){
+	df[[weighted_scores_sd[j]]] <- df[[weighted_scores[j]]] / sd(df[[weighted_scores[j]]])
+}
+
 
 #fit weighted vs unweighted models
-cox_models_specific_scaled <- fit_models(outcome_t, outcome_s, scores=weighted_scores , covars, stratify, df, outcome_labels)
-cox_models_nonspecific_scaled <- fit_models(outcome_t, outcome_s, scores=c("UPF_sg_sum_sd", "UPF_sg_sum_sd", "UPF_sg_sum_sd", "UPF_sg_sum_sd") , covars, stratify, df, outcome_labels)
+cox_models_specific_scaled <- fit_models(outcome_t, outcome_s, scores=weighted_scores_sd , covars, stratify, df, outcome_labels)
+cox_models_nonspecific_scaled <- fit_models(outcome_t, outcome_s, scores=c("UPF_sg_sum_sd", "UPF_sg_sum_sd", "UPF_sg_sum_sd", "UPF_sg_sum_sd") , covars_gate, stratify, df, outcome_labels)
 
 ################################################################################
 #extracting results-------------------------------------------------------------
