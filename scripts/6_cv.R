@@ -16,7 +16,7 @@ library(rms)
 
 source("scripts/X_analysis_functions.R")
 
-df<- readRDS("data/working_file_w_SG3.rds")
+df<- readRDS("data/working_file_w_SG_R.rds")
 
 ################################################################################
 #define vars--------------------------------------------------------------------
@@ -32,7 +32,7 @@ upf_sg_5_q <- c("UPF_s1_rs_q", "UPF_s2_rs_q", "UPF_s3_rs_q", "UPF_s4_rs_q", "UPF
 
 #set T to perform gate adjustment in the weighted score
 #F to keep non-consumers inside the weighted score
-nc_gate <- F
+nc_gate <- T
 
 #set quartiles or binary classification
 upf_q_or_bin <- upf_sg_5_q
@@ -188,6 +188,7 @@ for (i in seq(n_repeats)){
 #sanitiy check, shoulb be all 0
 colSums(is.na(df1[weighted_scores_sd]))
 
+
 ################################################################################
 #RESULTS------------------------------------------------------------------------
 ################################################################################
@@ -246,19 +247,109 @@ avg_weights <- cv_weights_df %>%
 		.groups = "drop"
 	)
 
+#bring weights into the form of the table
+exps <- sort(unique(avg_weights$Exposure))
+weights_df <- data.frame(row.names = exps)
+
+for (oc in outcome_labels){
+	x <- avg_weights[avg_weights$Outcome == oc, ]
+	weights_df[[oc]] <- x$mean_weight[match(exps, x$Exposure)]
+}
+
+#inster empty rows for ref cat
+if(nc_gate==F){
+	weights_df
+	empty_r <- as.data.frame(matrix(NA, nrow = 1, ncol = ncol(weights_df)))
+	colnames(empty_r) <- colnames(weights_df)
+	weights_df <- rbind(empty_r, weights_df)
+	weights_df <- rbind(weights_df[1:5, ], empty_r, weights_df[6:nrow(weights_df), ])
+	weights_df <- rbind(weights_df[1:10, ], empty_r, weights_df[11:nrow(weights_df), ])
+	weights_df <- rbind(weights_df[1:15, ], empty_r, weights_df[16:nrow(weights_df), ])
+	weights_df <- rbind(weights_df[1:20, ], empty_r, weights_df[21:nrow(weights_df), ])
+}else{
+	empty_r <- as.data.frame(matrix(NA, nrow = 1, ncol = ncol(weights_df)))
+	colnames(empty_r) <- colnames(weights_df)
+	weights_df <- rbind(empty_r, weights_df)
+	weights_df <- rbind(weights_df[1:4, ], empty_r, weights_df[5:nrow(weights_df), ])
+	weights_df <- rbind(weights_df[1:8, ], empty_r, weights_df[9:nrow(weights_df), ])
+	weights_df <- rbind(weights_df[1:12, ], empty_r, weights_df[13:nrow(weights_df), ])
+	weights_df <- rbind(weights_df[1:16, ], empty_r, weights_df[17:nrow(weights_df), ])
+}
+
 ### SAVE RESULTS ###
 
 #settings tag, e.g. "sweet_q_gateF_min0_k5_r5_s2026"
-run_tag <- paste0(sweet_or_pba, "_", q_or_bin,
+prefix <- paste0(sweet_or_pba, "_", q_or_bin,
 																		"_gate", ifelse(nc_gate, "T", "F"),
 																		"_min", min_l, "_k", k, "_r", n_repeats, "_s", seed)
 
 out_dir <- file.path("results", "cv")
-dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 
-write.csv(avg_weights, file.path(out_dir, paste0( run_tag,"_weights", ".csv")),
+write.csv(avg_weights, file.path(out_dir, paste0( prefix,"_weights", ".csv")),
+										row.names = FALSE)
+write.csv(weights_df,file.path(out_dir, paste0(prefix, "_weights_table.csv")),
+										row.names=FALSE)
+
+write.csv(cv_hr_summary, file.path(out_dir, paste0( prefix, "_hr", ".csv")),
 										row.names = FALSE)
 
 
-write.csv(cv_hr_summary, file.path(out_dir, paste0( run_tag, "_hr", ".csv")),
-										row.names = FALSE)
+
+
+################################################################################
+#PLOTTING-----------------------------------------------------------------------
+################################################################################
+
+#get hr for unweighted score
+cox_models_nonspecific_scaled <- fit_models(outcome_t, outcome_s,
+																																												scores = rep("UPF_sg_sum_sd", length(outcome_labels)),
+																																												covars_gate, stratify, df, outcome_labels)
+hr_results_uw <- extract_hr_for_plot(cox_models_nonspecific_scaled)
+
+#get hr for weighted score
+hr_results_w <- data.frame(
+	variable     = paste0(cv_hr_summary$outcome, "_UPF_sg_weighted_sd"),
+	hazard_ratio = cv_hr_summary$HR,
+	lower_ci     = cv_hr_summary$HR_lower,
+	upper_ci     = cv_hr_summary$HR_upper,
+	model_label  = cv_hr_summary$outcome,
+	stringsAsFactors = FALSE
+)
+hr_combined1 <- rbind(hr_results_w, hr_results_uw)
+hr_combined  <- split(hr_combined1, hr_combined1$variable)
+
+#puting weights into correct form for plotting
+#first rename the columns to what is expected by weighted_score_for_plot()
+weights_cv <- avg_weights %>%
+	mutate(Outcome, Exposure, Weight = mean_weight, weight_l = mean_l, weight_u = mean_u,.keep = "none") %>%
+	as.data.frame()
+#split into one df per outcome, move exposure (score+quartile) to rownames
+weights_split_oc <- lapply(split(weights_cv, weights_cv$Outcome), function(d) {
+	d$Outcome <- NULL
+	rownames(d) <- d$Exposure
+	d$Exposure <- NULL
+	d
+})
+#remove nonconsumer weights
+weights_split_oc_plot <- lapply(weights_split_oc, function(d) d[!grepl("nC", rownames(d)), , drop = FALSE])
+
+#make profiles as combinations of 0,3/ for q-, 0/1 for bin-analysis
+consumption_profiles <- expand.grid(
+	setNames(lapply(upf_q_or_bin, function(x) if (x %in% upf_sg_5_q) c(0, 3) else c(0, 1)), upf_q_or_bin),
+	stringsAsFactors = FALSE)
+consumption_profiles$UPF_sg_sum <- rowSums(consumption_profiles)
+consumption_profiles <- consumption_profiles[order(consumption_profiles$UPF_sg_sum), ]
+
+#set up plot_df with profiles and corresponding weighted and unweighted scores
+plot_df <- weighted_score_for_plot(consumption_profiles, outcome_labels, weights_split_oc_plot)
+plot_df$UPF_sg_sum_sd <- plot_df$UPF_sg_sum / sd(df$UPF_sg_sum)
+
+#create the plots, returns a list of plot_dfs with HRs and CIs included per outcome
+list_of_plot_dfs <- create_outcome_plot(plot_df, hr_combined, outcome_labels)
+
+#save
+write.csv(plot_df,      file.path(out_dir, paste0(prefix, "_plot_df.csv")),     row.names = FALSE)
+write.csv(hr_combined1, file.path(out_dir, paste0(prefix, "_hr_combined.csv")), row.names = FALSE)
+saveRDS(list_of_plot_dfs, file.path(out_dir, paste0(prefix, "_list_of_plot_dfs.rds")))
+
+

@@ -10,11 +10,9 @@ library(haven)
 library(dplyr)
 library(table1)
 
-#df <- readRDS("data/UKB_data_all2.rds")
+#df <- readRDS("data/UKB_data_all3.rds")
 
-#16.2.26 new version, based on alternative definition of animalp subgroup
-df <- readRDS("data/UKB_data_all3.rds")
-
+df <- readRDS("data/kontrolle/UKB_data_all_R.rds")
 ################################################################################
 
 vars <- c("eid", "recruit_date0_0", "education_cat2", "pa_total_mets",
@@ -156,7 +154,7 @@ df2$smoke_stat_0_0 <- as.factor(df2$smoke_stat_0_0)
 # saveRDS(df2, "data/working_file2.rds")
 
 #16.2.26 new version, based on alternative definition of animalp subgroup
-saveRDS(df2, "data/working_file3.rds")
+saveRDS(df2, "data/kontrolle/working_fileR.rds")
 
 
 ################################################################################

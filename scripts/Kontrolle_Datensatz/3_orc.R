@@ -10,7 +10,7 @@ library(haven)
 
 # load data ---------------------------------------------------------------
 
-df <- readRDS("data/UKB_data_wdiet3.rds")
+df <- readRDS("data/kontrolle/UKB_data_wUPF_R.rds")
 
 #get relevant columns
 cols_cancer <- sapply(df, function(x) {
@@ -657,7 +657,7 @@ df_merged <- merge(df, cancer_data, by = "eid")
 # saveRDS(df_merged, "data/UKB_data_all2.rds")
 
 #16.2.26 new version, based on alternative definition of animalp subgroup
-saveRDS(df_merged, "data/UKB_data_all3.rds")
+saveRDS(df_merged, "data/kontrolle/UKB_data_all_R.rds")
 
 
 

@@ -12,9 +12,9 @@ library(stringr)
 library(forestplot)
 library(rms)
 
-source("scripts/X_analysis_functions.R")
+source("scripts/revision/X_analysis_functions.R")
 
-df<- readRDS("data/working_file_w_SG3.rds")
+df<- readRDS("data/revision/data5_SG.rds")
 
 
 ################################################################################
@@ -319,12 +319,12 @@ final_table_with_refs <- bind_rows(ref_rows, final_table) %>%
 	select(-BaseGroup, -IsRef)
 
 print(final_table_with_refs)
-# write.csv(final_table_with_refs, "results/table_hr_sg.csv")
-# write.csv(plot_df, "results/plot_df.csv" )
-# write.csv(hr_combined1, "results/hr_combined.csv" )
-# write.csv(df_main, "results/table_weights.csv" )
-# write.csv(df_HR_Cind, "results/table_HR_Cind.csv" )
-# saveRDS(list_of_plot_dfs, "results/list_of_plot_dfs.rds")
+write.csv(final_table_with_refs, "results/revision/nocv/table_hr_sg.csv")
+write.csv(plot_df, "results/revision/nocv/plot_df.csv" )
+write.csv(hr_combined1, "results/revision/nocv/hr_combined.csv" )
+write.csv(df_main, "results/revision/nocv/table_weights.csv" )
+write.csv(df_HR_Cind, "results/revision/nocv/table_HR_Cind.csv" )
+saveRDS(list_of_plot_dfs, "results/revision/nocv/list_of_plot_dfs.rds")
 
 ################################################################################
 #save plots#

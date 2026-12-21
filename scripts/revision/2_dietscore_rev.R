@@ -2,7 +2,7 @@ rm(list=ls())
 
 library(haven)
 library(dplyr)
-dataset <- read_dta("data/UKB_data_wUPF_v2.dta")
+dataset <- readRDS("data/revision/data1_wUPF.rds")
 
 
 #rename variables to work with code.
@@ -203,7 +203,4 @@ dataset$score_diet[flag_all_negative_or_NA] <- NA
 sum(is.na(dataset$score_diet))
 
 
-# saveRDS(dataset, "data/UKB_data_wdiet2.rds")
-
-#16.2.26 new dataset, includes alternative animal products subgroup definition
-saveRDS(dataset, "data/UKB_data_wdiet3.rds")
+saveRDS(dataset, "data/revision/data2_wdiet.rds")
