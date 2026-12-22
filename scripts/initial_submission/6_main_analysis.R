@@ -1,8 +1,3 @@
-#Main analyis, creation of weighted and unweighted score, creation of tables
-
-#6.7.26 version without gate variable adjusmten in the weighed score
-# non-consumers now contribute to the weighted score. unweighted score gets adjusted for non-consumption.
-
 rm(list=ls())
 
 library(survival)
@@ -10,45 +5,62 @@ library(dplyr)
 library(haven)
 library(stringr)
 library(forestplot)
-library(rms)
 
-source("scripts/revision/X_analysis_functions.R")
+setwd("C:/Users/kiliang98/phd/EPIC/alysha/analysis")
 
-df<- readRDS("data/revision/data5_SG.rds")
+source("scripts/X_analysis_functions.R")
 
+# df<- readRDS("data/working_file_w_SG2.rds")
+
+#16.2.26 new version, based on alternative definition of animalp subgroup
+df<- readRDS("data/working_file_w_SG3.rds")
+################################################################################
+#tst
+################################################################################
+# upf_s_5 <- c( "UPF_beverages_g_day_noalc","UPF_animalp_g_day","UPF_sweets_g_day","UPF_breads_g_day",  "UPF_other_g_day" )
+# upf_s_5_rs <- c("UPF_s1_rs", "UPF_s2_rs", "UPF_s3_rs", "UPF_s4_rs", "UPF_s5_rs" )
+# 
+# df <- df %>%
+# 	mutate(across(all_of(upf_s_5), 
+# 															~ factor(ntile(., 4) - 1), 
+# 															.names = "{.col}_q"))
+# 
+# upf_sg_5_q <- c( "UPF_beverages_g_day_noalc_q","UPF_animalp_g_day_q","UPF_sweets_g_day_q","UPF_breads_g_day_q",  "UPF_other_g_day_q" )
 
 ################################################################################
 #define vars--------------------------------------------------------------------
 ################################################################################
 
-covars <- c("energy_intake_overall", "alc_stat_0_0_touch",  "smoke_stat_0_0", "pa_total_mets", "education_cat2","score_diet", 
-												 "ever_hrt_0_0", "menopause_status_0_0" )
+covars <- c("energy_intake_overall", "alc_stat_0_0_touch",  "smoke_stat_0_0", "pa_total_mets", "education_cat2", 
+												"score_diet", "ever_hrt_0_0", "menopause_status_0_0" ) # "bmi_m_0_0"
 stratify <- c("assess_cen",  "age_cat_5yr", "sex")
 
+#c("UPF_sg1_rs_q", "UPF_sg2_rs_q", "UPF_sg3_rs_q", "UPF_sg4_rs_q", "UPF_sg5_rs_q" )
+#c("UPF_s1_rs_q", "UPF_s2_rs_q", "UPF_s3_rs_q", "UPF_s4_rs_q", "UPF_s5_rs_q")
 
+#PBA
+# c("UPF_sg1_rs_q", "UPF_sg2_rs_q", "UPF_sg3_rs_q", "UPF_sg4_rs_q", "UPF_sg5_rs_q" )
 
 #sweets
 upf_sg_5_q <- c("UPF_s1_rs_q", "UPF_s2_rs_q", "UPF_s3_rs_q", "UPF_s4_rs_q", "UPF_s5_rs_q")
 
 
+#sweets
+upf_sg_5_bin <-c("UPF_s1_rs_bin", "UPF_s2_rs_bin", "UPF_s3_rs_bin", "UPF_s4_rs_bin", "UPF_s5_rs_bin" )
+
+#PBA
+#upf_sg_5_bin <- c("UPF_s1_rs_bin", "UPF_s2_rs_bin", "UPF_s3_rs_bin", "UPF_s4_rs_bin", "UPF_s5_rs_bin" )
+
 #set quartiles or binary classification
 upf_q_or_bin <- upf_sg_5_q
 #set max level accordingly
 max_l <- ifelse(all(upf_q_or_bin == upf_sg_5_q), 3, 1)
-min_l =0
 #helper_vars indicating grouping
 sweet_or_pba <- ifelse(startsWith(upf_q_or_bin[1], "UPF_s1"), "sweet", "pba")
 q_or_bin<- ifelse(all(upf_q_or_bin == upf_sg_5_q), "q", "bin")
 
-#calc unweighted score
-df$UPF_sg_sum <- rowSums(
-	data.frame(lapply(df[, upf_q_or_bin], function(x) {
-		# 17.02 Convert factor → character → numeric, recoding "nC" as 0
-		x <- as.character(x)
-		x[x == "nC"] <- "0"
-		as.numeric(x)
-	}))
-)
+#unweighted score is easy
+df$UPF_sg_sum <- rowSums(data.frame(lapply(df[, upf_q_or_bin], as.numeric)))
 df$UPF_sg_sum_sd <- df$UPF_sg_sum / sd(df$UPF_sg_sum)
 
 #define outcomes
@@ -57,10 +69,59 @@ outcome_t <- c( "age_exit_first_cancer", "age_exit_first_CVD", "age_exit_first_T
 outcome_labels <- c("ORC", "CVD","T2DM", "Death")
 interactions <- list()
 
-#19.02 gate adjustment
-gate_adjust <- paste0(upf_q_or_bin, "nC")
-covars_gate <- c(covars, gate_adjust)
 
+################################################################################
+#get significant interactions between subgroups--------------------------------
+# ################################################################################
+
+# #interactions <- readRDS("data/interactions_wpba_q.rds")
+# 
+# #get a list of interactions and p-values of improving the models as compared to
+# #models with no interactions.
+# #This is done for all outcomes.
+# interactions_w_p <- list()
+# for (i in seq_along(outcome_t)) {
+# 	inter <- get_significant_interactions(
+# 		outcome_t[i], outcome_s[i], upf_q_or_bin,
+# 		covars, stratify, df, outcome_labels, max_l = 3)
+# 
+# 	if (!is.null(inter) && length(inter) > 0) {
+# 		interactions_w_p[[outcome_labels[i]]] <- inter
+# 	} else {
+# 		interactions[[outcome_labels[i]]] <- NULL
+# 	}
+# }
+# print(interactions_w_p)
+# 
+# #use forward selection approach to add interactions one by one, stop when modelling
+# #is not significantly improved. Start with lowest p-values
+# #This is done for all outcomes
+# for (i in seq_along(outcome_labels)) {
+# 	oc <- outcome_labels[i]
+# 	outcome_time <- outcome_t[i]
+# 	outcome_stat <- outcome_s[i]
+# 
+# 	pvals <- interactions_w_p[[oc]]$p_values
+# 
+# 	if (!is.null(pvals) && length(pvals) > 0) {
+# 		interactions_sorted <- interactions_w_p[[oc]]$interactions[order(pvals)]
+# 
+# 		interactions[[oc]] <- select_inters(
+# 			interactions_sorted,
+# 			outcome_time, outcome_stat,
+# 			exposures = upf_q_or_bin,
+# 			covariates = covars,
+# 			strat = stratify,
+# 			data = df
+# 		)
+# 
+# 	} else {
+# 		print("isnull")
+# 		interactions[[oc]] <- NULL
+# 	}
+# }
+
+# saveRDS(interactions, "data/interactions_wpba_q.rds")
 
 ################################################################################
 #modelling, calculating weights-------------------------------------------------
@@ -69,7 +130,7 @@ covars_gate <- c(covars, gate_adjust)
 #introduce lvl_ids to df. lvl_ids indicate if var == lvl
 #one lvl id for each lvl of each var will be created.
 #This will be used later for calculation of the score.
-tmp_res <- get_lvl_ids(vars=upf_q_or_bin,max_l= max_l,min_l =min_l, df=df)
+tmp_res <- get_lvl_ids(vars=upf_q_or_bin,max_l= max_l, df=df)
 df <- tmp_res$df
 lvl_vars <- tmp_res$new_vars
 
@@ -77,35 +138,24 @@ lvl_vars <- tmp_res$new_vars
 cox_models1 <- fit_cox_models(outcome_t, outcome_s, upf_q_or_bin, covars, stratify, df, outcome_labels, interactions)
 
 # Extract hazard ratios and beta values from the results
-hr_results <- extract_hr_results(cox_models = cox_models1)
+hr_results <- extract_hr_results(cox_models1)
 
 #filter for beta values of subgroups and interactions
-upf_pattern <- paste(upf_q_or_bin, collapse = "|")
-filtered_hr_results<- lapply(hr_results, function(df) {
-	df[grepl(upf_pattern, rownames(df)), ]
+filtered_hr_results <- lapply(hr_results, function(df) {
+	df[(grepl(rownames(df), pattern = paste0(upf_q_or_bin, collapse = "|")) |
+						!grepl(rownames(df), pattern = paste0(covars, collapse = "|"))), ]
 })
-
-#19.02 filter gate variables, not needed for score calc
-# filtered_hr_results1 <- lapply(filtered_hr_results, function(df) {
-#   df[!grepl("nC", rownames(df)), ]
-# })
 
 #calculate the weighted sum of subgroups
 #based on beta values from the earlier cox models
 df <- calculate_weighted_score(df,outcome_labels, filtered_hr_results )
 
-weighted_scores_sd <- paste0(outcome_labels, "_UPF_sg_weighted_sd")
-weighted_scores <- paste0(outcome_labels, "_UPF_sg_weighted")
-
-#scale by SD
-for (j in seq_along(outcome_labels)){
-	df[[weighted_scores_sd[j]]] <- df[[weighted_scores[j]]] / sd(df[[weighted_scores[j]]])
-}
-
+weighted_scores <- c()
+for(oc in outcome_labels){ weighted_scores <- cbind (weighted_scores, paste0(oc, "_UPF_sg_weighted_sd"))}
 
 #fit weighted vs unweighted models
-cox_models_specific_scaled <- fit_models(outcome_t, outcome_s, scores=weighted_scores_sd , covars, stratify, df, outcome_labels)
-cox_models_nonspecific_scaled <- fit_models(outcome_t, outcome_s, scores=c("UPF_sg_sum_sd", "UPF_sg_sum_sd", "UPF_sg_sum_sd", "UPF_sg_sum_sd") , covars_gate, stratify, df, outcome_labels)
+cox_models_specific_scaled <- fit_models(outcome_t, outcome_s, scores=weighted_scores , covars, stratify, df, outcome_labels)
+cox_models_nonspecific_scaled <- fit_models(outcome_t, outcome_s, scores=c("UPF_sg_sum_sd", "UPF_sg_sum_sd", "UPF_sg_sum_sd", "UPF_sg_sum_sd") , covars, stratify, df, outcome_labels)
 
 ################################################################################
 #extracting results-------------------------------------------------------------
@@ -148,15 +198,14 @@ weights_split_oc <- lapply(weights_split_oc, function(df) {
 	df$Exposure <- NULL  
 	return(df)
 })
-#19.02 filter gate vars, not needed for plot
-weights_split_oc_plot <- lapply(weights_split_oc, function(df) {
-	df[!grepl("nC", rownames(df)), ]
-})
 
 #calculate weighted score for plotting, merge into dataframe
-plot_df <- weighted_score_for_plot(consumption_profiles, outcome_labels, weights_split_oc_plot)
+plot_df <- weighted_score_for_plot(consumption_profiles, outcome_labels, weights_split_oc)
 #scale unweighted score by sd
 plot_df$UPF_sg_sum_sd <- plot_df$UPF_sg_sum / sd(df$UPF_sg_sum)
+
+
+
 
 
 ################################################################################
@@ -166,7 +215,7 @@ plot_df$UPF_sg_sum_sd <- plot_df$UPF_sg_sum / sd(df$UPF_sg_sum)
 #plot the HR for weighted vs unweighted sum of UPFs
 #calculated as HR^score, dataframe is returned withe the corresponding numbers
 #each plot is stored as p_{outcome}
-list_of_plot_dfs <- create_outcome_plot(plot_df,hr_combined, outcome_labels)
+create_outcome_plot(plot_df,hr_combined, outcome_labels)
 
 #plot all outcomes in one plot
 grid.newpage()
@@ -222,26 +271,16 @@ for (oc in outcome_labels) {
 	df_interactions[[oc]] <- df_w[grep(":", rownames(df_w)), , drop = FALSE]
 }
 
-#inster empty rows for ref cat
-if(q_or_bin == "q" && length(upf_q_or_bin) ==5){
-	df_main
-	empty_r <- as.data.frame(matrix(NA, nrow = 1, ncol = ncol(df_main)))
-	colnames(empty_r) <- colnames(df_main)
-	df_main <- rbind(empty_r, df_main)
-	df_main <- rbind(df_main[1:5, ], empty_r, df_main[6:nrow(df_main), ])
-	df_main <- rbind(df_main[1:10, ], empty_r, df_main[11:nrow(df_main), ])
-	df_main <- rbind(df_main[1:15, ], empty_r, df_main[16:nrow(df_main), ])
-	df_main <- rbind(df_main[1:20, ], empty_r, df_main[21:nrow(df_main), ])
-}
-
-if (length(upf_q_or_bin) ==4){
-	df_main
-	empty_r <- as.data.frame(matrix(NA, nrow = 1, ncol = ncol(df_main)))
-	colnames(empty_r) <- colnames(df_main)
-	df_main <- rbind(empty_r, df_main)
-	df_main <- rbind(df_main[1:4, ], empty_r, df_main[5:nrow(df_main), ])
-	df_main <- rbind(df_main[1:8, ], empty_r, df_main[9:nrow(df_main), ])
-	df_main <- rbind(df_main[1:12, ], empty_r, df_main[13:nrow(df_main), ])
+#only needed for quartiles
+if(q_or_bin == "q"){
+df_main
+empty_r <- as.data.frame(matrix(NA, nrow = 1, ncol = ncol(df_main)))
+colnames(empty_r) <- colnames(df_main)
+df_main <- rbind(empty_r, df_main)
+df_main <- rbind(df_main[1:4, ], empty_r, df_main[5:nrow(df_main), ])
+df_main <- rbind(df_main[1:8, ], empty_r, df_main[9:nrow(df_main), ])
+df_main <- rbind(df_main[1:12, ], empty_r, df_main[13:nrow(df_main), ])
+df_main <- rbind(df_main[1:16, ], empty_r, df_main[17:nrow(df_main), ])
 }
 #######HR, CI, Cindex, CI
 
@@ -275,108 +314,128 @@ for (oc in outcome_labels){
 	
 }
 
-hr_combined1 <- hr_combined1[!grepl("nC", hr_combined1$variable), ]
-
-library(dplyr)
-library(purrr)
-library(tibble)
-
-# 1. Daten extrahieren, zusammenfügen und Spalten ordnen
-final_table <- imap(filtered_hr_results, function(df, outcome_name) {
-	df %>%
-		as.data.frame() %>%
-		rownames_to_column("Variable") %>%
-		mutate(
-			HR_CI = sprintf("%.2f (%.2f-%.2f)", hazard_ratio, lower_ci, upper_ci)
-		) %>%
-		select(Variable, HR_CI) %>%
-		rename(!!sym(outcome_name) := HR_CI)
-}) %>%
-	reduce(full_join, by = "Variable") %>%
-	# Hier wird die neue Reihenfolge festgelegt
-	select(Variable, ORC, CVD, T2DM, Death) 
-
-# 2. Basis-Namen der Variablen extrahieren (z. B. "UPF_s1_rs")
-base_vars <- unique(sub("(_q.*)", "", final_table$Variable))
-
-# 3. Referenz-Zeilen generieren
-ref_rows <- tibble(
-	Variable = paste0(base_vars, "_ref"),
-	ORC = "Ref",
-	CVD = "Ref",
-	T2DM = "Ref",
-	Death = "Ref"
-)
-
-# 4. Zusammenfügen und korrekt sortieren
-final_table_with_refs <- bind_rows(ref_rows, final_table) %>%
-	# Erstellt eine Hilfsspalte zum Sortieren (damit "ref" immer als Erstes steht)
-	mutate(
-		BaseGroup = sub("(_q.*|_ref)", "", Variable),
-		IsRef = ifelse(grepl("_ref$", Variable), 0, 1)
-	) %>%
-	arrange(BaseGroup, IsRef, Variable) %>%
-	select(-BaseGroup, -IsRef)
-
-print(final_table_with_refs)
-write.csv(final_table_with_refs, "results/revision/nocv/table_hr_sg.csv")
-write.csv(plot_df, "results/revision/nocv/plot_df.csv" )
-write.csv(hr_combined1, "results/revision/nocv/hr_combined.csv" )
-write.csv(df_main, "results/revision/nocv/table_weights.csv" )
-write.csv(df_HR_Cind, "results/revision/nocv/table_HR_Cind.csv" )
-saveRDS(list_of_plot_dfs, "results/revision/nocv/list_of_plot_dfs.rds")
 
 ################################################################################
 #save plots#
-# ################################################################################
-# inter <- if (length(interactions) == 0) "noint" else "int"
-# if(any(grep ("bmi", covars))){ inter <- paste0(inter, "_bmi_adj")}
-# # or "noint"
+################################################################################
+inter  <- "noint"     # or "noint"
+
+# Build filename prefix
+file_prefix <- paste0("orc_", sweet_or_pba, "_", q_or_bin, "_", inter)
+
+outcome_labels <- c("ORC", "CVD","T2DM", "Death")
+
+#plot the HR for weightes vs unweighted sum of UPFs
+#calculated as HR^score, dataframe is returned withe the corresponding numbers
+
+create_outcome_plot(plot_df,hr_combined, outcome_labels)
+
+library(forestplot)
+library(grid)
+w <- ifelse(q_or_bin == "q", 20, 19)
+
+svg(paste0("results/plot_", file_prefix, ".svg"), width = w, height = 12) ######132.8!!!!!!!!!!!!!!
+
+grid.newpage()
+grid.newpage()
+if (q_or_bin == "q") {
+	widths <- unit(c(10, 10, 15, 10), "null")
+} else {
+widths <- unit(rep(15, 4), "null")
+}
+	
+pushViewport(viewport(
+	layout = grid.layout(
+		nrow = 1,
+		ncol = 4,
+		widths = widths
+	)
+))
+
+draw_fp <- function(fp_obj, row, col) {
+	pushViewport(viewport(layout.pos.row = row, layout.pos.col = col))
+	print(fp_obj)  # must explicitly print the forestplot
+	upViewport()
+}
+
+# Draw the 4 forestplots
+draw_fp(p_ORC, 1, 1)
+draw_fp(p_CVD, 1, 2)
+draw_fp(p_T2DM, 1, 3)
+draw_fp(p_Death, 1, 4)
+
+dev.off()
+
+################################################################################
+#stuff#
+################################################################################
+
+# #plot HR of quart sum vs weighted score (both sd)
+# ggplot(hr_combined, aes(x = variable, y = hazard_ratio, fill = model_label)) +
+#   geom_bar(stat = "identity", position = "dodge") +
+#   geom_errorbar(aes(ymin = lower_ci, ymax = upper_ci), position = position_dodge(width = 0.9), width = 0.2) +
+#   theme_minimal() +
+#   labs(
+#     title = "Comparison of Hazard Ratios",
+#     x = "Variable",
+#     y = "Hazard Ratio",
+#     fill = "Model"
+#   ) +
+#   scale_y_log10() +
+#   theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+
+
+
+
+
+
+# run_cox <- function(exposure, covars, strat, outcome_age, outcome_status ){
 # 
-# # Build filename prefix
-# file_prefix <- paste0("orc_", sweet_or_pba, "_", q_or_bin, "_", inter, "_nogate")
-# 
-# outcome_labels <- c("ORC", "CVD","T2DM", "Death")
-# 
-# #plot the HR for weightes vs unweighted sum of UPFs
-# #calculated as HR^score, dataframe is returned withe the corresponding numbers
-# 
-# create_outcome_plot(plot_df,hr_combined, outcome_labels)
-# 
-# library(forestplot)
-# library(grid)
-# w <- ifelse(q_or_bin == "q", 20, 19)
-# 
-# svg(paste0("results/plot_", file_prefix, ".svg"), width = w, height = 12) ######132.8!!!!!!!!!!!!!!
-# 
-# grid.newpage()
-# grid.newpage()
-# if (q_or_bin == "q") {
-# 	widths <- unit(c(10, 10, 15, 10), "null")
-# } else {
-# widths <- unit(rep(15, 4), "null")
+#   
+#   formula <- as.formula(
+#     paste(
+#       "Surv(age_recr,", outcome_age, ", ",  outcome_status,  ") ~ ",
+#       paste(exposure, collapse = " + "), " + ",
+#       paste(covars, collapse = " + "), 
+#       "+ strata(", paste(strat, collapse = " , "), ")"
+#     )
+#   )
+#   
+#   cox <- cox <- coxph(formula, data=df)
+#   print(outcome_status)
+#   print(summary(cox))
 # }
-# 	
-# pushViewport(viewport(
-# 	layout = grid.layout(
-# 		nrow = 1,
-# 		ncol = 4,
-# 		widths = widths
-# 	)
-# ))
 # 
-# draw_fp <- function(fp_obj, row, col) {
-# 	pushViewport(viewport(layout.pos.row = row, layout.pos.col = col))
-# 	print(fp_obj)  # must explicitly print the forestplot
-# 	upViewport()
+# 
+# for (i in seq_along(outcome_s)){
+#   run_cox("UPF_tot_q", covars, stratify, outcome_t[i], outcome_s[i])
 # }
 # 
-# # Draw the 4 forestplots
-# draw_fp(p_ORC, 1, 1)
-# draw_fp(p_CVD, 1, 2)
-# draw_fp(p_T2DM, 1, 3)
-# draw_fp(p_Death, 1, 4)
+# for (i in seq_along(outcome_s)){
+#   run_cox(upf_sg_5_q, covars, stratify, outcome_t[i], outcome_s[i])
+# }
 # 
-# dev.off()
-# 
-# 
+# for (i in seq_along(outcome_s)){
+#   run_cox("UPF_quart_sum", covars,stratify, outcome_t[i], outcome_s[i])
+# }
+
+
+
+# #for the weighted score we need binary indicators -> is var[x] == lvl?
+# upf_bin_forw <- c()
+# for (upfqb in upf_q_or_bin){
+#   upf_bin_forw <- c(upf_bin_forw, paste0(upfqb, "_forw"))
+# }
+# consumption_profiles_bin_forw <- expand.grid(
+#   setNames(
+#     lapply(upf_bin_forw, function(x) {
+#       c(0, 1)
+#     }),
+#     upf_bin_forw
+#   ),
+#   stringsAsFactors = FALSE
+# )
+
+#merge consumption profiles for unweighted and weighted score into one
+#consumption_profiles <- cbind(consumption_profiles, consumption_profiles_bin_forw)

@@ -2,12 +2,16 @@
 
 updated scripts after revision
 
-Update Cleaning script to show correct Esclusions
+Update Cleaning script to show correct Exclusions
 -> also factor in cancer that were excluded in the ORC script already
-included crossvalidation
+included crossvalidation 
+-> created cv.rev
+-> main_analysis.R only needed for unweighted score, for now moved to no_cv_rev.R
 Changed all filenames to show order in which they were generated
 
 Still need to:
 run all sensitivity as CV
+-> change scripts in need_adapt folder
 include alternative subgrouping
-remove interaction analysis
+remove interaction analysis?
+move unweighted score calculation from no_cv to cv script for better workflow
