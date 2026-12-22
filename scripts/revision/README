@@ -2,12 +2,15 @@
 
 updated scripts after revision
 
-Update Cleaning script to show correct Exclusions
--> also factor in cancer that were excluded in the ORC script already
+Changed all data-filenames to show order in which they were generated
+Changed all scipt names to include _rev
+
+Updated 4_cleaning_rev.R to show correct Exclusions
+-> also factors in cancers that were excluded in 3_ORC_rev.R already
 included crossvalidation 
 -> created cv.rev
--> main_analysis.R only needed for unweighted score, for now moved to no_cv_rev.R
-Changed all filenames to show order in which they were generated
+-> former main_analysis.R only needed for unweighted score, for now moved to no_cv_rev.R
+
 
 Still need to:
 run all sensitivity as CV
