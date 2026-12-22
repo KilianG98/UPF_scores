@@ -10,3 +10,4 @@ scripts/old/*
 *.RData
 *.rdata
 *.rda
+./*.R
