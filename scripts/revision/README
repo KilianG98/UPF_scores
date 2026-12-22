@@ -8,7 +8,7 @@ Changed all scipt names to include _rev
 Updated 4_cleaning_rev.R to show correct Exclusions
 -> also factors in cancers that were excluded in 3_ORC_rev.R already
 included crossvalidation 
--> created cv.rev
+-> created cv_rev.R
 -> former main_analysis.R only needed for unweighted score, for now moved to no_cv_rev.R
 
 

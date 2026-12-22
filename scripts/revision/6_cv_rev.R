@@ -106,7 +106,7 @@ make_folds <- function(df, k){
 
 #CV settings
 k <-5          #number of folds
-n_repeats <- 10    #number of repetitions of the k-fold split
+n_repeats <- 5   #number of repetitions of the k-fold split
 seed <- 2026     #for reproducible fold assignment
 
 #list to store results
@@ -213,11 +213,10 @@ summarise_cv <- function(cv_list, outcome_labels, suffix){
 		b   <- mean(est)
 		s   <- sqrt(mean(se^2 + (est - b)^2))
 		c			<- mean(ci)
-		cs  <- mean(cse)
-		
+		cs <- sqrt(mean(cse^2 + (ci - c)^2))
 		#put into dataframe
 		data.frame(outcome = oc,
-													beta = b, se = s,
+													beta = b, se = s, se2 =s2,
 													beta_lower = b - 1.96*s, beta_upper = b + 1.96*s,
 													min_rep = min(est), max_rep = max(est), 
 													HR = exp(b), HR_lower = exp(b - 1.96*s), HR_upper = exp(b + 1.96*s),

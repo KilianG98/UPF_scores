@@ -6,7 +6,7 @@ library(haven)
 library(dplyr)
 
 
-df <- readRDS("data/revision/data4_cleaned.rds")
+df <- readRDS("data/working_fileR.rds")
 
 
 #generating energy adjusted UPF subgroups using the residual method-------------
@@ -80,7 +80,7 @@ df <- df %>%
 upf_sg_5_q <- c("UPF_s1_rs_q", "UPF_s2_rs_q", "UPF_s3_rs_q", "UPF_s4_rs_q", "UPF_s5_rs_q") 
 
 
-saveRDS(df, file="data/revision/data5_SG.rds")
+saveRDS(df, file="data/working_file_w_SG_R.rds")
 
 #How many people dont consume UPFs?
 for ( var in upf_s_5){
@@ -91,6 +91,4 @@ for ( var in upf_s_5){
 
 (df$UPF_s2_rs_q)
 summary(df$UPF_s2_rs[df$UPF_animalp_g_day == 0])
-
-
-
+#energy adjustment of subgroups, vreate non-consumer variables
