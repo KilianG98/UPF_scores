@@ -1,20 +1,20 @@
 22.12.2026
 
-updated scripts after revision
+updated scripts after revision:
 
 Changed all data-filenames to show order in which they were generated
 Changed all scipt names to include _rev
-
 Updated 4_cleaning_rev.R to show correct Exclusions
--> also factors in cancers that were excluded in 3_ORC_rev.R already
+  -> also factors in cancers that were excluded in 3_ORC_rev.R already
 included crossvalidation 
--> created cv_rev.R
--> former main_analysis.R only needed for unweighted score, for now moved to no_cv_rev.R
+  -> created cv_rev.R
+  -> former main_analysis.R only needed for unweighted score, for now moved to no_cv_rev.R
 
 
 Still need to:
+
 run all sensitivity as CV
--> change scripts in need_adapt folder
+  -> change scripts in need_adapt folder
 include alternative subgrouping
 remove interaction analysis?
 move unweighted score calculation from no_cv to cv script for better workflow
